@@ -4,7 +4,10 @@
 # Each entry below must include a written rationale. Adding an ignore without
 # a documented reason is a code-review-blocking change.
 #
-# Reviewed: 2026-11-26 (arti-upgrade investigation: confirmed neither residual
+# Reviewed: 2026-11-29 (added curve25519-dalek RUSTSEC-2026-0620; surgical bump
+# to >=5.1.0 refused on both dependency paths — see entry — and blindjoin's
+# default serial backend means the AVX-512 bug is not compiled in). Prior:
+# 2026-11-26 (arti-upgrade investigation: confirmed neither residual
 # below is closeable by an arti version bump — both are pinned by arti's own
 # upstream deps, and no current arti release, 0.48 latest, moves either; see
 # each entry). Prior: 2026-11-25 (post-v1.8.1 advisory-DB catch-up; the RustSec
@@ -90,4 +93,28 @@ ignore = [
     # cap; accepted until then.
     # See docs/AUDIT-CHARTER.md#residual-risks-cargo-audit-advisories for the full rationale.
     "RUSTSEC-2026-0459",
+
+    # curve25519-dalek 4.1.3 and 5.0.0-pre.6 — RUSTSEC-2026-0620, a scalar-
+    # multiplication arithmetic bug in the AVX-512 SIMD backend.
+    #
+    # Not compiled in blindjoin's builds: the vulnerable code is the AVX-512
+    # backend, which is opt-in only (a `curve25519_dalek_backend` cfg plus
+    # AVX-512 target features, nightly). blindjoin builds on the stable 1.95.0
+    # toolchain with the default serial backend and sets no such override in CI,
+    # release, or any .cargo/config (verified 2026-11-29). blindjoin's own
+    # protocol crypto — the RSA blind-signature primitive and secp256k1 (via
+    # rust-bitcoin) — does not use curve25519-dalek at all; both instances are
+    # transitive ed25519 (Tor handshake + pkarr record signing).
+    #
+    # No surgical bump possible. The fix is curve25519-dalek >=5.1.0, a major
+    # bump unreachable on both paths (verified 2026-11-29 via
+    # `cargo update --precise 5.1.0`, refused on each):
+    #   - 4.1.3       <- ed25519-dalek 2.x <- tor-llcrypto 0.41 (requires ^4.1);
+    #                    moving it is the arti 0.41->0.48 upgrade, separately blocked.
+    #   - 5.0.0-pre.6 <- ed25519-dalek 3.0.0-pre.6 <- mainline 6 <- pkarr 5;
+    #                    ed25519-dalek 3.0.0-pre.6 exact-pins =5.0.0-pre.6.
+    # Closure awaits upstream arti (ed25519-dalek 3.x) and pkarr/mainline (a
+    # stable ed25519-dalek 3.0.0 on curve25519-dalek >=5.1.0). Accepted until then.
+    # See docs/AUDIT-CHARTER.md#residual-risks-cargo-audit-advisories for the full rationale.
+    "RUSTSEC-2026-0620",
 ]
