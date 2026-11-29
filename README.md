@@ -357,7 +357,7 @@ blindjoin/
     Dockerfile        # Multi-target Dockerfile; base images pinned by @sha256: in the FROM lines
     bitcoind/bitcoin.conf
   docs/
-    PROTOCOL.md           # BIP-style wire-protocol spec (draft; Milestone 1)
+    PROTOCOL.md           # BIP-style wire-protocol spec (draft)
     branch-protection.md  # GitHub Rulesets setup + CODEOWNERS gate
   tests/
     integration/     # End-to-end CoinJoin round tests
