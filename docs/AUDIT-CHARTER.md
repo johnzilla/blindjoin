@@ -445,7 +445,7 @@ one of the three is one click from the other two.
 ## Out-of-Scope Components
 
 "Out-of-scope" here means the audit charter does NOT request review of
-the listed components for the v1.5 audit engagement. Their security
+the listed components under this charter. Their security
 postures rely on upstream audit work or on operational properties cited
 per-row. blindjoin's USAGE shapes of these components ARE in scope — see
 [§1](#in-scope-modules).
@@ -458,7 +458,7 @@ per-row. blindjoin's USAGE shapes of these components ARE in scope — see
 | `bip322 = "=0.0.11"` (rust-bitcoin org) crate **internals** | BIP-322 verify path. Exact-pinned (`=0.0.11`; 0.0.6–0.0.10 yanked after the key-binding soundness fix) and enforced by the `bip322-pin-check` CI gate; the crate is pre-1.0 and any minor release can break the wire format. OUR compact zero-lossy adapter **and the key-binding guard** at `shared/src/bip322/mod.rs::verify_via_bip322_crate` ARE in-scope ([§1](#in-scope-modules)) — the guard re-binds the witness key to the address as defense-in-depth even though 0.0.11 now does so upstream. |
 | `rust-bitcoin` (consensus primitives + PSBT) and `secp256k1` (curve primitives) | Upstream rust-bitcoin team audit posture. These are the consensus-critical primitives the entire Rust Bitcoin ecosystem depends on. blindjoin uses the public API exclusively. |
 | `bdk_wallet` (client-side descriptor wallet) | The coordinator never runs bdk_wallet. The CLIENT's USAGE shape — `client/src/wallet.rs::sign_bip322` — IS in-scope insofar as it constructs the v=2 OwnershipProof PSBT (see [§4](#v-2-ownershipproof-psbt-handling)). The crate's descriptor parser, UTXO selector, and key derivation are out-of-scope. |
-| External penetration test execution | v1.5 *prepares for* an external audit by shipping the charter, audit.toml refresh, and bounded RoundSecretKey window. The engagement itself is a separate milestone scheduled after v1.5 ships. |
+| External penetration test execution | v1.5 *prepares for* external review by shipping the charter, audit.toml refresh, and bounded RoundSecretKey window. Any such review is a separate effort — intended when resources allow, not commissioned or scheduled. |
 
 ---
 
