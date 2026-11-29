@@ -11,9 +11,8 @@
 | **Implementation** | https://github.com/johnzilla/blindjoin |
 
 > **Status — Draft (content-complete).** This document is the normative
-> specification of the blindjoin coordinator-client wire protocol, developed
-> alongside the OpenSats grant for blindjoin. Every section is now specified
-> normatively. Where this prose and the
+> specification of the blindjoin coordinator-client wire protocol. Every
+> section is now specified normatively. Where this prose and the
 > [reference implementation](https://github.com/johnzilla/blindjoin) disagree, the
 > reference implementation is authoritative and the discrepancy is a specification
 > bug — please report it. Comments and review issues welcome via the project issue
@@ -731,10 +730,9 @@ the Tor isolation harness in [`client/src/tor.rs`](../client/src/tor.rs).
 
 ## Acknowledgements
 
-This work is funded by an OpenSats Bitcoin grant (application submitted
-2026-06; this document is a Milestone 1 deliverable). The [PKARR](https://github.com/pubky/pkarr) family of
-primitives is the work of the Pubky team and the broader Mainline DHT
-community. The `blind-rsa-signatures` crate is maintained by Frank Denis.
+The [PKARR](https://github.com/pubky/pkarr) family of primitives is the work of
+the Pubky team and the broader Mainline DHT community. The `blind-rsa-signatures`
+crate is maintained by Frank Denis.
 
 ## Copyright
 
