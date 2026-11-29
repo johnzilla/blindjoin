@@ -545,34 +545,31 @@ dispositions are in [`.cargo/audit.toml`](../.cargo/audit.toml).
 
 ### Security goals
 
-1. **Unlinkability (primary).** The coordinator MUST NOT be able to link a
-   participant's registered input to its registered output. The intended basis is
-   the [RFC 9474](https://www.rfc-editor.org/rfc/rfc9474.html) blind signature plus
-   per-phase Tor circuit isolation. **Status: not met against a malicious
-   coordinator.** The client does not enforce blind-signing-key consistency, so an
-   equivocating coordinator can serve a distinct key per client and re-link input
-   to output (issue #10). Client change/output address reuse (issue #15) further
-   breaks unlinkability on-chain. Both are open; see
-   [Known gaps and open issues](#known-gaps-and-open-issues).
-2. **No custody.** The coordinator never holds participant funds. It assembles and
-   broadcasts a transaction that participants sign with their own keys; because
-   every input commits to the full output set under `SIGHASH_ALL`, the coordinator
-   cannot move coins to any address a participant did not register without
+The authoritative statement of the goals, their current status, the adversary
+classes, and the accepted residual risks is
+[docs/THREAT-MODEL.md](THREAT-MODEL.md). In brief, the normative rules in this
+specification serve:
+
+1. **Unlinkability (primary, goal 1).** The coordinator MUST NOT link a
+   participant's registered input to its registered output. **Status: not met
+   against a malicious coordinator** in the current code — see THREAT-MODEL.md
+   § "Known gaps."
+2. **No custody (goal 2).** The coordinator never holds participant funds: every
+   input commits to the full output set under `SIGHASH_ALL`, so the coordinator
+   cannot move coins to an address a participant did not register without
    invalidating the signatures it has collected.
-3. **Bounded griefing.** A malicious participant can abort a round, but MUST NOT be
-   able to do so repeatedly at zero cost; disruption is attributed and penalized
-   wherever attribution does not break goal 1.
+3. **Bounded griefing (goal 3).** A malicious participant can abort a round but
+   MUST NOT be able to do so repeatedly at zero cost; disruption is attributed and
+   penalized wherever attribution does not break goal 1.
 
 ### Adversary classes
 
-| Adversary | Capabilities assumed | Protocol stance |
-|---|---|---|
-| **Malicious coordinator** | Full control of the coordinator process: sees all wire traffic, chooses round parameters, may refuse service or selectively register inputs. | Cannot steal funds (goal 2). **Can currently break unlinkability (goal 1)** by equivocating on the per-client blind-signing key (issue #10, open). Can also deny service — see the trust-model residual below. |
-| **Malicious participant** | Registers real UTXOs with valid ownership proofs; may submit malformed data, refuse to sign, double-spend a registered input, or attempt to spoof a script type. | Confined by ownership proofs, verify-before-record, non-replaceable inputs, and the blame/ban machinery. |
-| **Sybil participant** | Controls many funded UTXOs; floods a round to shrink the effective anonymity set. | Bounded only economically (proof-of-UTXO-ownership + operator `min_participants`); see residual below. |
-| **Network observer (partial)** | Observes some links, possibly including both of a participant's phase connections. | Defeated for input↔output correlation by per-phase circuit isolation. |
-| **Global passive adversary** | Observes all Tor traffic. | Out of scope: Tor's own threat model governs; blindjoin inherits it. |
-| **Chain analyst** | Observes only the on-chain CoinJoin transaction and the DHT. | Sees equal-value outputs with no coordinator-held link to inputs; the residual signal is the round-shape fingerprint below. |
+The full adversary table — the malicious coordinator, the malicious/Sybil
+participant, the partial network observer, the DHT/discovery observer, the chain
+analyst, the global passive adversary, and the targeted nation-state — is defined
+in [docs/THREAT-MODEL.md](THREAT-MODEL.md) § "Adversary classes." The attack
+classes below reference those adversaries and specify the normative response to
+each.
 
 ### Attack classes and protocol response
 
@@ -628,54 +625,25 @@ dispositions are in [`.cargo/audit.toml`](../.cargo/audit.toml).
 
 ### Known gaps and open issues
 
-Distinct from the accepted residuals below, these are open, independently-reported
-defects/limitations that the claims above depend on or are bounded by. They are
-tracked on the issue tracker and are **not yet fixed**:
-
-- **Blind-signing-key consistency (issues #10, #11, #12).** The client does not
-  verify it received the same signing key and round parameters as other
-  participants, so a malicious coordinator can tag clients by key or `round_id` and
-  break unlinkability (goal 1). `round_id` is an opaque UUID rather than a hash of
-  the round parameters (#11), and clients cannot observe each other's ownership
-  proofs to detect equivocation (#12). These must be closed before goal 1 holds
-  against a malicious coordinator.
-- **Change/output address reuse (issue #15).** The reference client derives its
-  CoinJoin output and change addresses at a fixed keychain index, reusing them
-  across rounds (including a re-attempt after a failed round) and linking
-  participations on-chain. A privacy defect in the client, independent of the
-  coordinator.
-- **Toxic change / fixed denomination (issue #13).** The fixed-denomination +
-  unit-token construction produces change that links to the input and, when later
-  spent, links across transactions. Inherent to this construction; a
-  value-credential (homomorphic-amount) redesign is out of scope for this version
-  and is recorded as a known limitation, not a solved problem.
+The open gaps that goal 1 depends on or is bounded by are tracked in
+[docs/THREAT-MODEL.md](THREAT-MODEL.md) § "Known gaps" and on the issue tracker.
+Coordinator key/round-parameter consistency (#10, #11, #12) and signing-key
+well-formedness block goal 1; client address reuse (#15) and toxic change (#13)
+are on-chain linkage visible to a chain analyst. THREAT-MODEL.md separates the two
+and states the current status of each.
 
 ### Accepted residual risks
 
-The protocol knowingly accepts the following, each documented with its full
-rationale and disposition in AUDIT-CHARTER §Residual Risks Accepted:
-
-- **Single-coordinator trust (availability).** DHT discovery makes coordinators
-  *replaceable*, not byzantine-fault-tolerant within a round: a malicious
-  coordinator can refuse to broadcast or selectively register inputs. Participant
-  funds are never at risk (goal 2); only liveness is, and the remedy is
-  re-discovery of another coordinator.
-- **Anonymity-set fingerprints.** Heterogeneous input script types, and
-  output script types that are not enforced server-side, leave a partial
-  round-shape signal for a chain analyst — accepted as a tradeoff for the larger
-  anonymity sets that heterogeneous rounds allow (AUDIT-CHARTER §V1.4-MIN-02 and
-  the output-script residual).
-- **Sybil dilution** bounded only by operator `min_participants` policy.
-- **PKARR replay window.** A stale discovery record may briefly resolve to a
-  former address; relies on PKARR versioning and an operator rotation grace period.
-- **Static fee estimation.** Acceptable on signet; mempool-aware / dynamic fees are
-  REQUIRED before any mainnet deployment.
-- **Upstream `cargo audit` advisories** in transitive Tor/DHT dependencies, none on
-  a blindjoin protocol path; tracked in [`.cargo/audit.toml`](../.cargo/audit.toml).
-
-Forward-looking items (dynamic fees for mainnet, differential
-cross-implementation test fixtures) are tracked as gaps in AUDIT-CHARTER §Residual
-Risks and in [`TODO.md`](../TODO.md).
+The protocol knowingly accepts a set of residual risks — single-coordinator
+availability, on-chain round-shape fingerprints, economically-bounded Sybil
+dilution, the PKARR replay window, static fee estimation (dynamic fees REQUIRED
+before mainnet), and upstream `cargo audit` advisories on non-protocol paths. Each
+is listed with its rationale in [docs/THREAT-MODEL.md](THREAT-MODEL.md)
+§ "Accepted residual risks," with full dispositions in AUDIT-CHARTER §Residual
+Risks Accepted and advisory dispositions in
+[`.cargo/audit.toml`](../.cargo/audit.toml). Forward-looking items (dynamic fees
+for mainnet, differential cross-implementation test fixtures) are tracked in
+AUDIT-CHARTER §Residual Risks and [`TODO.md`](../TODO.md).
 
 ## Rationale
 
