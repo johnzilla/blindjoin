@@ -533,6 +533,24 @@ prose below is the threat-model treatment.
   `<0.39`). **Disposition: ACCEPTED**; closure awaits upstream arti raising
   the `rusqlite` cap — not deliverable by bumping the arti version alone.
 
+- **RUSTSEC-2026-0620 — `curve25519-dalek` scalar-multiplication bug in the
+  AVX-512 backend** (`4.1.3` and `5.0.0-pre.6`). Not compiled into blindjoin:
+  the affected code is the opt-in AVX-512 SIMD backend (a
+  `curve25519_dalek_backend` cfg plus AVX-512 target features, nightly);
+  blindjoin builds on the stable 1.95.0 toolchain with the default serial
+  backend and sets no such override in CI, release, or any `.cargo/config`
+  (verified 2026-11-29). blindjoin's own protocol crypto — RSA blind signatures
+  and `secp256k1` via rust-bitcoin — does not use `curve25519-dalek`; both
+  instances are transitive ed25519 (Tor handshake and pkarr record signing). The
+  fix (`curve25519-dalek >=5.1.0`, a major bump) is unreachable on both paths
+  (verified 2026-11-29 via `cargo update --precise 5.1.0`, refused): the `4.1.3`
+  copy is held by `ed25519-dalek 2.x` → `tor-llcrypto 0.41` (`^4.1`) — the
+  separately-blocked arti upgrade — and the `5.0.0-pre.6` copy by
+  `ed25519-dalek 3.0.0-pre.6` (exact `=5.0.0-pre.6`) via `mainline` → `pkarr 5`.
+  **Disposition: ACCEPTED**; closure awaits upstream arti (`ed25519-dalek 3.x`)
+  and pkarr/mainline (a stable `ed25519-dalek 3.0.0` on
+  `curve25519-dalek >=5.1.0`).
+
 ### Residual Risks: Protocol-level
 
 - **Heterogeneous-input chain-analysis tradeoff (v1.4 ADR Decision #2).**
